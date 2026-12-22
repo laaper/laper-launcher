@@ -2,18 +2,22 @@
 
 An Android Home launcher with an iOS-inspired Liquid Glass visual style.
 
-## First MVP
+## Current features
 - Registers as a real Android Home launcher
-- Finds installed launchable apps
-- Opens apps from the launcher
-- Searches installed apps by name
-- Gradient wallpaper and translucent glass-inspired panels
-- GitHub Actions workflow builds a debug APK
+- Discovers installed launchable apps and displays their real icons
+- Opens apps and searches the app library by name
+- Live clock and date
+- Favorites dock with long-press add/remove controls
+- App library view
+- Five built-in gradient wallpaper themes
+- Saves wallpaper and favorites between launches
+- Translucent glass-inspired panels
+- GitHub Actions builds a debug APK on every push to `main`
 
-## Build
+## Build and install
 Every push to `main` starts the Android APK workflow. You can also start it manually from the Actions tab.
 
-Download the artifact named **Laper-Launcher-debug** from a successful workflow run.
+After a successful run, open its Artifacts section and download **Laper-Launcher-debug**. Extract the ZIP and install the APK on an Android device. To use it as the Home app, choose Laper Launcher when Android asks which Home app to use.
 
 ## Technical details
 - Application ID: `com.laper.launcher`
@@ -21,4 +25,5 @@ Download the artifact named **Laper-Launcher-debug** from a successful workflow 
 - Minimum Android version: Android 8.0 (API 26)
 - Target SDK: 35
 
-This is an early MVP. Widgets, real app icons, drag-and-drop layout, wallpaper picker, and premium features are planned for later updates.
+## In development
+Custom photo wallpapers, widgets, drag-and-drop home-screen placement, app hiding, icon packs, and a properly tested release build are not implemented yet. Premium billing and advertising are not enabled in this development build.
