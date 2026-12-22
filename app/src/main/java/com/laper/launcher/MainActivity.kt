@@ -1,7 +1,7 @@
 package com.laper.launcher
 
 import android.content.Intent
-import android.content.pm.ResolveInfo
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -27,11 +27,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-data class LaunchApp(val label: String, val packageName: String)
+data class LaunchApp(val label: String, val packageName: String, val icon: Drawable)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,7 +63,7 @@ class MainActivity : ComponentActivity() {
     private fun loadApps(): List<LaunchApp> {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return packageManager.queryIntentActivities(intent, 0)
-            .map { LaunchApp(it.loadLabel(packageManager).toString(), it.activityInfo.packageName) }
+            .map { LaunchApp(it.loadLabel(packageManager).toString(), it.activityInfo.packageName, it.loadIcon(packageManager)) }
             .distinctBy { it.packageName }
             .sortedBy { it.label.lowercase(Locale.getDefault()) }
     }
@@ -70,8 +72,15 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun LaperHome(apps: List<LaunchApp>, onLaunch: (String) -> Unit, onSettings: () -> Unit) {
     var search by remember { mutableStateOf("") }
-    val time = remember { SimpleDateFormat("h:mm", Locale.getDefault()).format(Date()) }
-    val date = remember { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()) }
+    var now by remember { mutableStateOf(Date()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = Date()
+            delay(1000)
+        }
+    }
+    val time = SimpleDateFormat("h:mm", Locale.getDefault()).format(now)
+    val date = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now)
     val shownApps = apps.filter { it.label.contains(search, ignoreCase = true) }
 
     Box(Modifier.fillMaxSize()) {
@@ -164,20 +173,15 @@ fun LaperHome(apps: List<LaunchApp>, onLaunch: (String) -> Unit, onSettings: () 
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.clickable { onLaunch(app.packageName) }
                     ) {
-                        Surface(
-                            modifier = Modifier.size(56.dp),
-                            shape = RoundedCornerShape(18.dp),
-                            color = Color.White.copy(alpha = 0.20f)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    app.label.take(1).uppercase(Locale.getDefault()),
-                                    color = Color.White,
-                                    fontSize = 23.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
+                        AndroidView(
+                            factory = { context ->
+                                android.widget.ImageView(context).apply {
+                                    setImageDrawable(app.icon)
+                                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                                }
+                            },
+                            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(18.dp))
+                        )
                         Spacer(Modifier.height(6.dp))
                         Text(
                             app.label,
