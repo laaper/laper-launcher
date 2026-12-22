@@ -7,17 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -26,12 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +31,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-data class LaunchApp(val label: String, val packageName: String, val info: ResolveInfo)
+data class LaunchApp(val label: String, val packageName: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,7 +48,7 @@ class MainActivity : ComponentActivity() {
                 LaperHome(
                     apps = loadApps(),
                     onLaunch = { packageName ->
-                        packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
+                        packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it) }
                     },
                     onSettings = {
                         startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
@@ -76,30 +61,20 @@ class MainActivity : ComponentActivity() {
     private fun loadApps(): List<LaunchApp> {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return packageManager.queryIntentActivities(intent, 0)
-            .map {
-                LaunchApp(
-                    it.loadLabel(packageManager).toString(),
-                    it.activityInfo.packageName,
-                    it
-                )
-            }
+            .map { LaunchApp(it.loadLabel(packageManager).toString(), it.activityInfo.packageName) }
             .distinctBy { it.packageName }
             .sortedBy { it.label.lowercase(Locale.getDefault()) }
     }
 }
 
 @Composable
-fun LaperHome(
-    apps: List<LaunchApp>,
-    onLaunch: (String) -> Unit,
-    onSettings: () -> Unit
-) {
+fun LaperHome(apps: List<LaunchApp>, onLaunch: (String) -> Unit, onSettings: () -> Unit) {
     var search by remember { mutableStateOf("") }
     val time = remember { SimpleDateFormat("h:mm", Locale.getDefault()).format(Date()) }
     val date = remember { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()) }
     val shownApps = apps.filter { it.label.contains(search, ignoreCase = true) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
         Box(
             Modifier.fillMaxSize().background(
                 Brush.linearGradient(
@@ -121,13 +96,13 @@ fun LaperHome(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Surface(
-                    onClick = onSettings,
-                    shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.16f)
-                ) {
-                    Icon(Icons.Default.Settings, contentDescription = "Settings",
-                        tint = Color.White, modifier = Modifier.padding(12.dp))
+                Surface(onClick = onSettings, shape = CircleShape, color = Color.White.copy(alpha = 0.16f)) {
+                    Icon(
+                        Icons.Default.Settings,
+                        contentDescription = "Settings",
+                        tint = Color.White,
+                        modifier = Modifier.padding(12.dp)
+                    )
                 }
             }
 
@@ -143,11 +118,11 @@ fun LaperHome(
                 tonalElevation = 0.dp
             ) {
                 Row(
-                    Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+                    Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Default.Search, contentDescription = null, tint = Color.White)
-                    Spacer(Modifier.size(10.dp))
+                    Spacer(Modifier.size(8.dp))
                     TextField(
                         value = search,
                         onValueChange = { search = it },
@@ -195,10 +170,11 @@ fun LaperHome(
                             color = Color.White.copy(alpha = 0.20f)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                androidx.compose.foundation.Image(
-                                    painter = androidx.compose.ui.graphics.painter
-                                        .BitmapPainter(app.info.loadIcon(this@LaperContext()).toBitmap()),
-                                    contentDescription = app.label
+                                Text(
+                                    app.label.take(1).uppercase(Locale.getDefault()),
+                                    color = Color.White,
+                                    fontSize = 23.sp,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                         }
@@ -226,20 +202,9 @@ fun LaperHome(
                 ) {
                     Text("L", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text("Home", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
-                    Text("Apps  ·  ${apps.size}", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
+                    Text("Apps · ${apps.size}", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
                 }
             }
         }
     }
-}
-
-private fun android.content.Context.LaperContext() = this
-private fun android.graphics.drawable.Drawable.toBitmap(): android.graphics.Bitmap {
-    val width = intrinsicWidth.coerceAtLeast(1)
-    val height = intrinsicHeight.coerceAtLeast(1)
-    val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
-    val canvas = android.graphics.Canvas(bitmap)
-    setBounds(0, 0, canvas.width, canvas.height)
-    draw(canvas)
-    return bitmap
 }
