@@ -129,7 +129,8 @@ fun LaperHome(
 
     val time = SimpleDateFormat("h:mm", Locale.getDefault()).format(now)
     val date = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now)
-    val shownApps = apps.filter { it.label.contains(search, ignoreCase = true) }
+    val matchingApps = apps.filter { it.label.contains(search, ignoreCase = true) }
+    val shownApps = if (showAllApps || search.isNotBlank()) matchingApps else matchingApps.take(8)
     val favoriteApps = apps.filter { it.packageName in favorites }.take(5)
     val colors = launcherWallpapers[wallpaperIndex.coerceIn(0, launcherWallpapers.lastIndex)]
 
@@ -265,7 +266,7 @@ fun LaperHome(
                 }
                 Spacer(Modifier.height(18.dp))
                 Text(
-                    "RECENTLY AVAILABLE",
+                    "QUICK LAUNCH",
                     color = Color.White.copy(alpha = 0.68f),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
