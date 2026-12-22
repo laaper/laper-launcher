@@ -10,6 +10,8 @@ An Android Home launcher with an iOS-inspired Liquid Glass visual style.
 - Favorites dock with long-press add/remove controls
 - App library view
 - Five built-in gradient wallpaper themes
+- Custom photo wallpaper selection from the system photo picker, saved across launches
+- Phone Care panel with RAM/storage overview and Android storage/battery settings shortcuts
 - Saves wallpaper and favorites between launches
 - Translucent glass-inspired panels
 - GitHub Actions builds a debug APK on every push to `main`
