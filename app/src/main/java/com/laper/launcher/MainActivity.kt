@@ -1,9 +1,17 @@
 package com.laper.launcher
 
 import android.content.Intent
+import android.content.Context
+import android.app.ActivityManager
+import android.net.Uri
+import android.os.Environment
+import android.os.StatFs
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,10 +73,17 @@ class MainActivity : ComponentActivity() {
                 var favorites by remember {
                     mutableStateOf(prefs.getStringSet("favorites", emptySet())?.toSet().orEmpty())
                 }
+                var customWallpaper by remember { mutableStateOf(prefs.getString("custom_wallpaper", null)) }
                 LaperHome(
                     apps = loadApps(),
                     wallpaperIndex = wallpaper,
                     favorites = favorites,
+                    customWallpaperUri = customWallpaper,
+                    onCustomWallpaperChange = { uri ->
+                        customWallpaper = uri
+                        if (uri == null) prefs.edit().remove("custom_wallpaper").apply()
+                        else prefs.edit().putString("custom_wallpaper", uri).apply()
+                    },
                     onWallpaperChange = {
                         wallpaper = it
                         prefs.edit().putInt("wallpaper", it).apply()
@@ -109,6 +124,8 @@ fun LaperHome(
     apps: List<LaunchApp>,
     wallpaperIndex: Int,
     favorites: Set<String>,
+    customWallpaperUri: String?,
+    onCustomWallpaperChange: (String?) -> Unit,
     onWallpaperChange: (Int) -> Unit,
     onFavoritesChange: (Set<String>) -> Unit,
     onLaunch: (String) -> Unit,
@@ -118,6 +135,7 @@ fun LaperHome(
     var now by remember { mutableStateOf(Date()) }
     var showSettings by remember { mutableStateOf(false) }
     var showAllApps by remember { mutableStateOf(false) }
+    var showPhoneCare by remember { mutableStateOf(false) }
     var selectedApp by remember { mutableStateOf<LaunchApp?>(null) }
 
     LaunchedEffect(Unit) {
@@ -133,11 +151,35 @@ fun LaperHome(
     val shownApps = if (showAllApps || search.isNotBlank()) matchingApps else matchingApps.take(8)
     val favoriteApps = apps.filter { it.packageName in favorites }.take(5)
     val colors = launcherWallpapers[wallpaperIndex.coerceIn(0, launcherWallpapers.lastIndex)]
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val wallpaperPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: SecurityException) {
+                // Some providers grant temporary rather than persistable access.
+            }
+            onCustomWallpaperChange(uri.toString())
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier.fillMaxSize().background(Brush.linearGradient(colors))
-        )
+        if (customWallpaperUri != null) {
+            AndroidView(
+                factory = { viewContext ->
+                    android.widget.ImageView(viewContext).apply {
+                        scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                    }
+                },
+                update = { imageView -> imageView.setImageURI(Uri.parse(customWallpaperUri)) },
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.30f)))
+        } else {
+            Box(Modifier.fillMaxSize().background(Brush.linearGradient(colors)))
+        }
         Box(
             Modifier.align(Alignment.TopStart).padding(start = 35.dp, top = 130.dp)
                 .size(190.dp).background(Color(0x557BCBFF), CircleShape).blur(65.dp)
@@ -366,6 +408,27 @@ fun LaperHome(
                             if (index == wallpaperIndex) Text("✓", color = Color.White)
                         }
                     }
+                    OutlinedButton(
+                        onClick = {
+                            wallpaperPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Wallpaper, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Choose photo from gallery")
+                    }
+                    if (customWallpaperUri != null) {
+                        TextButton(onClick = { onCustomWallpaperChange(null) }) {
+                            Text("Remove custom photo", color = Color.White)
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { showPhoneCare = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Phone Care · Storage & RAM")
+                    }
                     TextButton(onClick = onSettings) {
                         Text("Open Android system settings")
                     }
@@ -373,6 +436,56 @@ fun LaperHome(
             },
             confirmButton = {
                 TextButton(onClick = { showSettings = false }) {
+                    Text("Done", color = Color.White)
+                }
+            }
+        )
+    }
+
+    if (showPhoneCare) {
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val memoryInfo = ActivityManager.MemoryInfo().also { activityManager.getMemoryInfo(it) }
+        val totalRamMb = memoryInfo.totalMem / (1024L * 1024L)
+        val availableRamMb = memoryInfo.availMem / (1024L * 1024L)
+        val storage = StatFs(Environment.getDataDirectory().path)
+        val totalStorageGb = storage.totalBytes / (1024.0 * 1024.0 * 1024.0)
+        val freeStorageGb = storage.availableBytes / (1024.0 * 1024.0 * 1024.0)
+        AlertDialog(
+            onDismissRequest = { showPhoneCare = false },
+            containerColor = Color(0xFF25233B),
+            title = { Text("Phone Care", color = Color.White) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("A quick look at your device", color = Color.White.copy(alpha = 0.8f))
+                    Text("RAM available: ${availableRamMb} MB / ${totalRamMb} MB", color = Color.White)
+                    Text(
+                        "Storage free: ${String.format(Locale.getDefault(), "%.1f", freeStorageGb)} GB / ${String.format(Locale.getDefault(), "%.1f", totalStorageGb)} GB",
+                        color = Color.White
+                    )
+                    Text(
+                        "For safe cleanup, Android manages app caches and background tasks. Laper won't force-stop other apps or delete your files.",
+                        color = Color.White.copy(alpha = 0.75f),
+                        fontSize = 12.sp
+                    )
+                    Button(
+                        onClick = {
+                            val intent = Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
+                            try { context.startActivity(intent) }
+                            catch (_: Exception) { context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Open storage settings") }
+                    OutlinedButton(
+                        onClick = {
+                            try { context.startActivity(Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS)) }
+                            catch (_: Exception) { context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Open battery settings") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPhoneCare = false }) {
                     Text("Done", color = Color.White)
                 }
             }
