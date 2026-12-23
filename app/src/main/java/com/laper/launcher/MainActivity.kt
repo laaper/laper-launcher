@@ -154,6 +154,7 @@ fun LaperHome(
     var search by remember { mutableStateOf("") }
     var now by remember { mutableStateOf(Date()) }
     var showSettings by remember { mutableStateOf(false) }
+    var showControlCenter by remember { mutableStateOf(false) }
     var showAllApps by remember { mutableStateOf(false) }
     var showPhoneCare by remember { mutableStateOf(false) }
     var selectedApp by remember { mutableStateOf<LaunchApp?>(null) }
@@ -200,9 +201,7 @@ fun LaperHome(
             )
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)))
         } else {
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                listOf(Color(0xFF101B3C), Color(0xFF273D70), Color(0xFF5A4C86), Color(0xFF18213D))
-            )))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(colors)))
         }
 
         // Soft, wide light fields create depth without turning every surface into a white card.
@@ -224,13 +223,23 @@ fun LaperHome(
                     Text("LAPER", color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.6.sp)
                     Text("Good to see you", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 }
-                Surface(
-                    onClick = { showSettings = true },
-                    shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.12f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))
-                ) {
-                    Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Color.White, modifier = Modifier.padding(12.dp).size(19.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Surface(
+                        onClick = { showControlCenter = true },
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.15f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))
+                    ) {
+                        Icon(Icons.Default.Tune, contentDescription = "Quick controls", tint = Color.White, modifier = Modifier.padding(12.dp).size(19.dp))
+                    }
+                    Surface(
+                        onClick = { showSettings = true },
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.12f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.22f))
+                    ) {
+                        Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Color.White, modifier = Modifier.padding(12.dp).size(19.dp))
+                    }
                 }
             }
 
@@ -405,6 +414,54 @@ fun LaperHome(
                 }
             }
         }
+    }
+
+
+    if (showControlCenter) {
+        AlertDialog(
+            onDismissRequest = { showControlCenter = false },
+            containerColor = Color(0xEE18213B),
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Quick Controls", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Your Android settings, one tap away", color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp)
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        QuickControlTile("Internet", "Wi-Fi & mobile data", Modifier.weight(1f)) {
+                            openLaperPanel(context, "android.settings.panel.action.INTERNET_CONNECTIVITY", android.provider.Settings.ACTION_WIFI_SETTINGS)
+                        }
+                        QuickControlTile("Bluetooth", "Connected devices", Modifier.weight(1f)) {
+                            openLaperPanel(context, "android.settings.panel.action.BLUETOOTH", android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        QuickControlTile("Brightness", "Display level", Modifier.weight(1f)) {
+                            openLaperPanel(context, "android.settings.panel.action.BRIGHTNESS", android.provider.Settings.ACTION_DISPLAY_SETTINGS)
+                        }
+                        QuickControlTile("Sound", "Volume controls", Modifier.weight(1f)) {
+                            openLaperPanel(context, "android.settings.panel.action.VOLUME", android.provider.Settings.ACTION_SOUND_SETTINGS)
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        QuickControlTile("Battery", "Power settings", Modifier.weight(1f)) {
+                            openLaperPanel(context, "android.settings.panel.action.BATTERY", android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS)
+                        }
+                        QuickControlTile("Storage", "Free up space", Modifier.weight(1f)) {
+                            try { context.startActivity(Intent(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) }
+                            catch (_: Exception) { context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showControlCenter = false }) {
+                    Text("Close", color = Color.White)
+                }
+            }
+        )
     }
 
     if (showSettings) {
@@ -609,3 +666,34 @@ private fun DockAction(label: String, icon: androidx.compose.ui.graphics.vector.
 }
 
 
+
+@Composable
+private fun QuickControlTile(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        modifier = modifier.height(88.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White.copy(alpha = 0.105f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 11.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = Color.White.copy(alpha = 0.62f), fontSize = 10.sp, maxLines = 1)
+        }
+    }
+}
+
+private fun openLaperPanel(context: Context, panelAction: String, fallbackAction: String) {
+    try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            context.startActivity(Intent(panelAction))
+        } else {
+            context.startActivity(Intent(fallbackAction))
+        }
+    } catch (_: Exception) {
+        try { context.startActivity(Intent(fallbackAction)) }
+        catch (_: Exception) { context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+    }
+}
