@@ -496,36 +496,3 @@ private fun DockAction(label: String, icon: androidx.compose.ui.graphics.vector.
         Text(label, color = Color.White.copy(alpha = if (selected) 1f else 0.72f), fontSize = 9.sp)
     }
 }
-
-
-
-@Composable
-private fun QuickControlTile(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(
-        modifier = modifier.height(88.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = Color.White.copy(alpha = 0.105f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
-    ) {
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 11.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = Color.White.copy(alpha = 0.62f), fontSize = 10.sp, maxLines = 1)
-        }
-    }
-}
-
-private fun openLaperPanel(context: Context, panelAction: String, fallbackAction: String) {
-    try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            context.startActivity(Intent(panelAction))
-        } else {
-            context.startActivity(Intent(fallbackAction))
-        }
-    } catch (_: Exception) {
-        try { context.startActivity(Intent(fallbackAction)) }
-        catch (_: Exception) { context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
-    }
-}
