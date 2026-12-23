@@ -170,6 +170,8 @@ fun LaperHome(
     val matchingApps = apps.filter { it.label.contains(search, ignoreCase = true) }
     val shownApps = if (showAllApps || search.isNotBlank()) matchingApps else matchingApps.take(8)
     val favoriteApps = apps.filter { it.packageName in favorites }.take(5)
+    val suggestedDockApps = listOf("phone", "messages", "camera", "chrome").mapNotNull { key -> apps.firstOrNull { it.label.contains(key, ignoreCase = true) } }
+    val dockApps = (favoriteApps + suggestedDockApps).distinctBy { it.packageName }.take(4).ifEmpty { apps.take(4) }
     val colors = launcherWallpapers[wallpaperIndex.coerceIn(0, launcherWallpapers.lastIndex)]
     val context = androidx.compose.ui.platform.LocalContext.current
     val wallpaperPicker = rememberLauncherForActivityResult(
@@ -238,11 +240,32 @@ fun LaperHome(
             Text(
                 time,
                 color = Color.White,
-                fontSize = 76.sp,
-                lineHeight = 80.sp,
+                fontSize = 68.sp,
+                lineHeight = 72.sp,
                 fontWeight = FontWeight.Light,
-                letterSpacing = (-4).sp
+                letterSpacing = (-3.5).sp
             )
+
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth().height(104.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                GlassPanel(Modifier.weight(0.9f).fillMaxHeight()) {
+                    Column(Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                        Text(SimpleDateFormat("EEE", Locale.getDefault()).format(now).uppercase(), color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Text(SimpleDateFormat("d", Locale.getDefault()).format(now), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Light, lineHeight = 36.sp)
+                        Text(SimpleDateFormat("MMMM", Locale.getDefault()).format(now), color = Color.White.copy(alpha = 0.78f), fontSize = 11.sp)
+                    }
+                }
+                GlassPanel(Modifier.weight(1.35f).fillMaxHeight()) {
+                    Column(
+                        Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).clickable { showPhoneCare = true }.padding(horizontal = 15.dp, vertical = 13.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("LAPER CARE", color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                        Text("Your phone, at a glance", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Storage  ·  Memory  ·  Battery  ›", color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp)
+                    }
+                }
+            }
 
             Spacer(Modifier.height(15.dp))
 
@@ -367,18 +390,18 @@ fun LaperHome(
                 shadowElevation = 18.dp
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                    modifier = Modifier.padding(horizontal = 17.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    DockAction("Home", Icons.Default.Home, selected = !showAllApps) {
-                        showAllApps = false; search = ""
+                    dockApps.forEach { app ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.weight(1f).clickable { onLaunch(app.packageName) }
+                        ) {
+                            AppIcon(app, 49)
+                        }
                     }
-                    DockAction("Library", Icons.Default.Apps, selected = showAllApps) {
-                        showAllApps = true; search = ""
-                    }
-                    DockAction("Care", Icons.Default.Tune, selected = false) { showPhoneCare = true }
-                    DockAction("Style", Icons.Default.Settings, selected = false) { showSettings = true }
                 }
             }
         }
