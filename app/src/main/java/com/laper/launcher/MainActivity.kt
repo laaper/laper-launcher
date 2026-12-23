@@ -168,7 +168,7 @@ fun LaperHome(
     val time = SimpleDateFormat("h:mm", Locale.getDefault()).format(now)
     val date = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now)
     val matchingApps = apps.filter { it.label.contains(search, ignoreCase = true) }
-    val shownApps = if (showAllApps || search.isNotBlank()) matchingApps else matchingApps.take(8)
+    val shownApps = if (showAllApps || search.isNotBlank()) matchingApps else matchingApps.take(16)
     val favoriteApps = apps.filter { it.packageName in favorites }.take(5)
     val suggestedDockApps = listOf("phone", "messages", "camera", "chrome").mapNotNull { key -> apps.firstOrNull { it.label.contains(key, ignoreCase = true) } }
     val dockApps = (favoriteApps + suggestedDockApps).distinctBy { it.packageName }.take(4).ifEmpty { apps.take(4) }
@@ -221,8 +221,8 @@ fun LaperHome(
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("LAPER", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.2.sp)
-                    Text("A calmer way to start.", color = Color.White.copy(alpha = 0.64f), fontSize = 11.sp)
+                    Text("HOME", color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.0.sp)
+                    Text("Your space", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Surface(
                     onClick = { showSettings = true },
@@ -457,9 +457,21 @@ fun LaperHome(
                     ) {
                         Text("Phone Care · Storage & RAM")
                     }
-                    TextButton(onClick = onSettings) {
-                        Text("Open Android system settings")
+                    Button(
+                        onClick = onSettings,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFB8D7FF),
+                            contentColor = Color(0xFF15243B)
+                        )
+                    ) {
+                        Text("Set Laper as default Home app", fontWeight = FontWeight.SemiBold)
                     }
+                    Text(
+                        "Android will ask you to confirm Laper as your Home app.",
+                        color = Color.White.copy(alpha = 0.68f),
+                        fontSize = 11.sp
+                    )
                 }
             },
             confirmButton = {
