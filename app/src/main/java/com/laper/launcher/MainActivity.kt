@@ -201,7 +201,7 @@ fun LaperHome(
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)))
         } else {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                listOf(Color(0xFF111827), Color(0xFF17233B), Color(0xFF30264C), Color(0xFF101827))
+                listOf(Color(0xFF101B3C), Color(0xFF273D70), Color(0xFF5A4C86), Color(0xFF18213D))
             )))
         }
 
@@ -221,8 +221,8 @@ fun LaperHome(
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("HOME", color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.0.sp)
-                    Text("Your space", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("LAPER", color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.6.sp)
+                    Text("Good to see you", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Surface(
                     onClick = { showSettings = true },
@@ -234,20 +234,20 @@ fun LaperHome(
                 }
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(18.dp))
 
-            Text(date, color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(date.uppercase(), color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.1.sp)
             Text(
                 time,
                 color = Color.White,
-                fontSize = 68.sp,
-                lineHeight = 72.sp,
+                fontSize = 76.sp,
+                lineHeight = 80.sp,
                 fontWeight = FontWeight.Light,
-                letterSpacing = (-3.5).sp
+                letterSpacing = (-4.5).sp
             )
 
             Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth().height(104.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+            Row(Modifier.fillMaxWidth().height(112.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 GlassPanel(Modifier.weight(0.9f).fillMaxHeight()) {
                     Column(Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
                         Text(SimpleDateFormat("EEE", Locale.getDefault()).format(now).uppercase(), color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
@@ -374,9 +374,9 @@ fun LaperHome(
                             onLongClick = { selectedApp = app }
                         ).padding(vertical = 2.dp)
                     ) {
-                        AppIcon(app, 53)
+                        AppIcon(app, 57)
                         Spacer(Modifier.height(7.dp))
-                        Text(app.label, color = Color.White.copy(alpha = 0.94f), fontSize = 10.sp, maxLines = 1, textAlign = TextAlign.Center)
+                        Text(app.label, color = Color.White.copy(alpha = 0.94f), fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -384,13 +384,13 @@ fun LaperHome(
             // A restrained floating dock with real vector icons.
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(29.dp),
-                color = Color(0xCC273149),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
-                shadowElevation = 18.dp
+                shape = RoundedCornerShape(31.dp),
+                color = Color(0xAAE8F0FF),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.34f)),
+                shadowElevation = 24.dp
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 17.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 17.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -399,7 +399,7 @@ fun LaperHome(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.weight(1f).clickable { onLaunch(app.packageName) }
                         ) {
-                            AppIcon(app, 49)
+                            AppIcon(app, 52)
                         }
                     }
                 }
@@ -565,15 +565,23 @@ fun LaperHome(
 
 @Composable
 private fun AppIcon(app: LaunchApp, size: Int) {
-    AndroidView(
-        factory = { context ->
-            android.widget.ImageView(context).apply {
-                setImageDrawable(app.icon.constantState?.newDrawable()?.mutate() ?: app.icon)
-                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+    Surface(
+        modifier = Modifier.size(size.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White.copy(alpha = 0.16f),
+        border = androidx.compose.foundation.BorderStroke(0.8.dp, Color.White.copy(alpha = 0.30f)),
+        shadowElevation = 5.dp
+    ) {
+        AndroidView(
+            factory = { context ->
+                android.widget.ImageView(context).apply {
+                    setImageDrawable(app.icon.constantState?.newDrawable()?.mutate() ?: app.icon)
+                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                }
+            },
+            modifier = Modifier.fillMaxSize().padding(5.dp)
+        )
     }
-        },
-        modifier = Modifier.size(size.dp).clip(RoundedCornerShape((size / 3).dp))
-    )
 }
 @Composable
 private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
