@@ -8,6 +8,8 @@ import android.os.Environment
 import android.os.StatFs
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.os.Build
+import android.app.role.RoleManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -98,11 +100,26 @@ class MainActivity : ComponentActivity() {
                     onLaunch = { packageName ->
                         packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it) }
                     },
-                    onSettings = {
-                        startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
-                    }
+                    onSettings = { requestDefaultHomeLauncher() }
                 )
             }
+        }
+    }
+
+    private fun requestDefaultHomeLauncher() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = getSystemService(RoleManager::class.java)
+            if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
+                if (!roleManager.isRoleHeld(RoleManager.ROLE_HOME)) {
+                    startActivityForResult(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME), 4107)
+                }
+                return
+            }
+        }
+        try {
+            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+        } catch (_: Exception) {
+            startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
         }
     }
 
