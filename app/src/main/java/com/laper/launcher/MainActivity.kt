@@ -156,9 +156,9 @@ fun LaperHome(
     LaunchedEffect(Unit) { while (true) { now = Date(); delay(1000) } }
 
     val matchingApps = apps.filter { it.label.contains(search, ignoreCase = true) }
-    val shownApps = if (showAllApps || search.isNotBlank()) matchingApps else matchingApps.take(12)
+    val homeApps = if (search.isBlank()) matchingApps.take(20) else matchingApps
     val favoritesApps = apps.filter { it.packageName in favorites }.take(4)
-    val suggested = listOf("phone", "messages", "camera", "chrome").mapNotNull { key ->
+    val suggested = listOf("phone", "message", "camera", "chrome").mapNotNull { key ->
         apps.firstOrNull { it.label.contains(key, ignoreCase = true) }
     }
     val dockApps = (favoritesApps + suggested).distinctBy { it.packageName }.take(4).ifEmpty { apps.take(4) }
@@ -177,92 +177,80 @@ fun LaperHome(
             AndroidView(factory = { c -> android.widget.ImageView(c).apply {
                 scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
             } }, update = { it.setImageURI(Uri.parse(customWallpaperUri)) }, modifier = Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(Color(0x77070B18)))
+            Box(Modifier.fillMaxSize().background(Color(0x55050A18)))
         } else {
             Box(Modifier.fillMaxSize().background(Brush.linearGradient(colors)))
         }
-        Box(Modifier.align(Alignment.TopEnd).offset(x = 95.dp, y = 130.dp).size(260.dp)
-            .background(Color(0x6679B8FF), CircleShape).blur(100.dp))
-        Box(Modifier.align(Alignment.BottomStart).offset(x = (-90).dp, y = (-50).dp).size(290.dp)
-            .background(Color(0x557E68E8), CircleShape).blur(105.dp))
+        Box(Modifier.align(Alignment.TopEnd).offset(x = 105.dp, y = 90.dp).size(250.dp)
+            .background(Color(0x557CCBFF), CircleShape).blur(105.dp))
+        Box(Modifier.align(Alignment.BottomStart).offset(x = (-100).dp, y = (-30).dp).size(270.dp)
+            .background(Color(0x557E62D9), CircleShape).blur(110.dp))
 
-        Column(Modifier.fillMaxSize().padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("LAPER", color = Color.White.copy(alpha = .62f), fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                    Text("Make it yours.", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
-                }
-                GlassRoundButton("Quick controls", Icons.Default.Tune) { showControlCenter = true }
-                Spacer(Modifier.width(9.dp))
-                GlassRoundButton("Personalise", Icons.Default.Settings) { showSettings = true }
+        Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 12.dp)) {
+            // Minimal status strip: no app branding or dashboard header.
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(SimpleDateFormat("h:mm", Locale.getDefault()).format(now),
+                    color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                Text("●  ◉  ▰", color = Color.White.copy(alpha = .92f), fontSize = 12.sp)
+                Spacer(Modifier.width(12.dp))
+                GlassRoundButton("Control Center", Icons.Default.Tune) { showControlCenter = true }
             }
 
             Spacer(Modifier.height(24.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    Text(SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now).uppercase(),
-                        color = Color.White.copy(alpha = .72f), fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold, letterSpacing = 1.3.sp)
-                    Text(SimpleDateFormat("h:mm", Locale.getDefault()).format(now),
-                        color = Color.White, fontSize = 78.sp, lineHeight = 82.sp,
-                        fontWeight = FontWeight.Light, letterSpacing = (-5).sp)
-                }
-                Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(bottom = 12.dp)) {
-                    Text(SimpleDateFormat("EEE", Locale.getDefault()).format(now).uppercase(),
-                        color = Color.White.copy(alpha = .65f), fontSize = 10.sp, letterSpacing = 1.5.sp)
-                    Text(SimpleDateFormat("dd", Locale.getDefault()).format(now),
-                        color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Light)
-                }
+            // Oversized iPhone-style clock/date area.
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(now),
+                    color = Color.White.copy(alpha = .88f), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text(SimpleDateFormat("h:mm", Locale.getDefault()).format(now),
+                    color = Color.White, fontSize = 76.sp, lineHeight = 82.sp,
+                    fontWeight = FontWeight.Light, letterSpacing = (-4).sp)
             }
 
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                Surface(Modifier.weight(1.15f).height(91.dp).clickable { showPhoneCare = true },
-                    shape = RoundedCornerShape(24.dp), color = Color.White.copy(alpha = .13f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .23f))) {
+            Spacer(Modifier.height(18.dp))
+            // Two compact, glanceable widgets rather than generic action cards.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(Modifier.weight(1f).height(112.dp), shape = RoundedCornerShape(25.dp),
+                    color = Color(0x44FFFFFF), border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .30f))) {
                     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                        Text("DEVICE", color = Color.White.copy(alpha = .66f), fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        Text("Phone Care  ↗", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(SimpleDateFormat("EEE", Locale.getDefault()).format(now).uppercase(),
+                            color = Color.White.copy(alpha = .78f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Text(SimpleDateFormat("d", Locale.getDefault()).format(now),
+                            color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Light)
+                        Text(SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(now),
+                            color = Color.White.copy(alpha = .8f), fontSize = 11.sp)
                     }
                 }
-                Surface(Modifier.weight(.85f).height(91.dp).clickable { showSettings = true },
-                    shape = RoundedCornerShape(24.dp), color = Color(0x22FFFFFF),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .20f))) {
+                Surface(Modifier.weight(1f).height(112.dp).clickable { showPhoneCare = true },
+                    shape = RoundedCornerShape(25.dp), color = Color(0x33FFFFFF),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .28f))) {
                     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                        Text("YOUR LOOK", color = Color.White.copy(alpha = .66f), fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
-                        Text("Change style  ↗", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("DEVICE", color = Color.White.copy(alpha = .75f), fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                        Text("Phone Care", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Storage & memory  ›", color = Color.White.copy(alpha = .82f), fontSize = 11.sp)
                     }
                 }
             }
 
-            Spacer(Modifier.height(23.dp))
+            Spacer(Modifier.height(25.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(if (search.isBlank()) "Your apps" else "Search results",
-                        color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
-                    Text(if (search.isBlank()) "Everything, in its place" else matchingApps.size.toString() + " found",
-                        color = Color.White.copy(alpha = .58f), fontSize = 11.sp)
+                Text(if (showAllApps) "App Library" else "Apps",
+                    color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                GlassRoundButton(if (showAllApps) "Close search" else "Search apps", Icons.Default.Search) {
+                    showAllApps = !showAllApps
+                    if (!showAllApps) search = ""
                 }
-                GlassRoundButton("Search apps", Icons.Default.Search) { showAllApps = true }
                 Spacer(Modifier.width(8.dp))
-                Surface(onClick = { showAllApps = !showAllApps; search = "" },
-                    shape = RoundedCornerShape(18.dp), color = Color.White.copy(alpha = .13f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .20f))) {
-                    Text(if (showAllApps) "DONE" else "ALL", color = Color.White, fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp))
-                }
+                GlassRoundButton("Personalise", Icons.Default.Wallpaper) { showSettings = true }
             }
-
-            if (showAllApps || search.isNotBlank()) {
-                Spacer(Modifier.height(10.dp))
-                Surface(shape = RoundedCornerShape(18.dp), color = Color.White.copy(alpha = .13f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .18f))) {
+            if (showAllApps) {
+                Spacer(Modifier.height(9.dp))
+                Surface(shape = RoundedCornerShape(18.dp), color = Color(0x44FFFFFF),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .25f))) {
                     TextField(value = search, onValueChange = { search = it },
-                        placeholder = { Text("Find an app", color = Color.White.copy(alpha = .55f)) },
+                        placeholder = { Text("Search your apps", color = Color.White.copy(alpha = .58f)) },
                         singleLine = true, modifier = Modifier.fillMaxWidth(),
                         colors = TextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                             focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
@@ -271,31 +259,30 @@ fun LaperHome(
                 }
             }
 
-            Spacer(Modifier.height(15.dp))
+            Spacer(Modifier.height(14.dp))
             LazyVerticalGrid(columns = GridCells.Fixed(4), modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(shownApps, key = { it.packageName }) { app ->
+                contentPadding = PaddingValues(top = 3.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(19.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(homeApps, key = { it.packageName }) { app ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.combinedClickable(onClick = { onLaunch(app.packageName) },
                             onLongClick = { selectedApp = app }).padding(vertical = 2.dp)) {
-                        AppIcon(app, 55)
-                        Spacer(Modifier.height(7.dp))
-                        Text(app.label, color = Color.White, fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center)
+                        AppIcon(app, 59)
+                        Spacer(Modifier.height(6.dp))
+                        Text(app.label, color = Color.White, fontSize = 10.sp, maxLines = 1, textAlign = TextAlign.Center)
                     }
                 }
             }
 
-            Surface(Modifier.fillMaxWidth().padding(bottom = 2.dp), shape = RoundedCornerShape(30.dp),
-                color = Color(0x66EAF1FF),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .43f)),
-                shadowElevation = 22.dp) {
-                Row(Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+            // Floating translucent dock, kept separate from the app grid.
+            Surface(Modifier.fillMaxWidth().padding(bottom = 4.dp), shape = RoundedCornerShape(29.dp),
+                color = Color(0x66F4F7FF), border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .48f)),
+                shadowElevation = 24.dp) {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     dockApps.forEach { app ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.weight(1f).clickable { onLaunch(app.packageName) }) {
-                            AppIcon(app, 51)
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            AppIcon(app, 53)
                         }
                     }
                 }
@@ -305,7 +292,7 @@ fun LaperHome(
 
     if (showControlCenter) {
         AlertDialog(onDismissRequest = { showControlCenter = false }, containerColor = Color(0xEE18213B),
-            title = { Text("Quick Controls", color = Color.White, fontSize = 21.sp) },
+            title = { Text("Control Center", color = Color.White, fontSize = 21.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -340,10 +327,10 @@ fun LaperHome(
 
     if (showSettings) {
         AlertDialog(onDismissRequest = { showSettings = false }, containerColor = Color(0xEE18213B),
-            title = { Text("Make Laper yours", color = Color.White) },
+            title = { Text("Personalise", color = Color.White) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                    Text("Choose a colour world", color = Color.White.copy(alpha = .83f))
+                    Text("Wallpaper", color = Color.White.copy(alpha = .83f))
                     launcherWallpapers.forEachIndexed { index, palette ->
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                             .background(Color.White.copy(alpha = if (index == wallpaperIndex) .20f else .07f))
@@ -357,13 +344,13 @@ fun LaperHome(
                     }
                     OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                         modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Default.Wallpaper, null); Spacer(Modifier.width(8.dp)); Text("Choose your wallpaper")
+                        Icon(Icons.Default.Wallpaper, null); Spacer(Modifier.width(8.dp)); Text("Choose photo wallpaper")
                     }
                     if (customWallpaperUri != null) TextButton(onClick = { onCustomWallpaperChange(null) }) {
                         Text("Remove custom wallpaper", color = Color.White)
                     }
                     OutlinedButton(onClick = { showPhoneCare = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Phone Care · Storage & RAM")
+                        Text("Phone Care")
                     }
                     Button(onClick = onSettings, modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC6DFFF), contentColor = Color(0xFF15243B))) {
